@@ -114,7 +114,7 @@
     <input type="password" id="pat" placeholder="github_pat_...">
     <p class="hint">
       Fine-grained token at <a href="https://github.com/settings/personal-access-tokens/new" target="_blank">github.com/settings/tokens</a>,
-      scoped to these 6 repositories under <code>Dr-VarunAgarwal</code>: <code>home</code>, <code>blog</code>, <code>field-notes</code>, <code>notes</code>, <code>books</code>, <code>contact</code> —
+      scoped to these 3 repositories under <code>Dr-VarunAgarwal</code>: <code>home</code>, <code>blog</code> (holds blog, books, notes and wander), <code>contact</code> —
       with <strong>Contents: Read and write</strong> permission on each. Stored only in this browser.
     </p>
     <button class="primary" onclick="saveToken()">Save token</button>
@@ -139,10 +139,10 @@
 const SITES = {
   home:    { label:'Home (CV)',   repo:'Dr-VarunAgarwal/home',        url:'https://varunagarwal.com' },
   blog:    { label:'Blog hub',    repo:'Dr-VarunAgarwal/blog',        url:'https://blog.varunagarwal.com' },
-  books:   { label:'Books',       repo:'Dr-VarunAgarwal/books',       url:'https://books.varunagarwal.com' },
-  notes:   { label:'Notes',       repo:'Dr-VarunAgarwal/notes',       url:'https://notes.varunagarwal.com' },
+  books:   { label:'Books',       repo:'Dr-VarunAgarwal/blog#books',  url:'https://blog.varunagarwal.com/books' },
+  notes:   { label:'Notes',       repo:'Dr-VarunAgarwal/blog#notes',  url:'https://blog.varunagarwal.com/notes' },
   contacts:{ label:'Contact',     repo:'Dr-VarunAgarwal/contact',     url:'https://contact.varunagarwal.com' },
-  wander:  { label:'Wander',      repo:'Dr-VarunAgarwal/field-notes', url:'https://wander.varunagarwal.com' },
+  wander:  { label:'Wander',      repo:'Dr-VarunAgarwal/blog#wander', url:'https://blog.varunagarwal.com/wander' },
 };
 const TOKEN_KEY = 'va_dashboard_gh_pat';
 
@@ -152,7 +152,9 @@ const TOKEN_KEY = 'va_dashboard_gh_pat';
 function ghHeaders(){
   return { 'Authorization': `Bearer ${localStorage.getItem(TOKEN_KEY)}`, 'Accept': 'application/vnd.github+json' };
 }
-function ghApi(repo){ return `https://api.github.com/repos/${repo}/contents`; }
+// A site's "repo" may carry a folder after '#': 'owner/repo#books' means the folder books/ inside owner/repo
+// (books, notes and wander live inside the blog repo since the reorg). Every ghGet/ghPut path is relative to that folder.
+function ghApi(repo){ const [r, dir] = repo.split('#'); return `https://api.github.com/repos/${r}/contents${dir ? '/' + dir : ''}`; }
 async function ghGet(repo, path){
   const res = await fetch(`${ghApi(repo)}/${path}`, { headers: ghHeaders() });
   if (!res.ok) throw new Error(`GET ${repo}/${path} failed (${res.status}): ${(await res.json().catch(()=>({})))?.message || res.statusText}`);
@@ -685,7 +687,7 @@ function renderOverview(){
   const rows = Object.entries(SITES).map(([key, s]) => `
     <tr>
       <td><a href="${s.url}" target="_blank" rel="noopener">${s.label}</a></td>
-      <td style="color:var(--ink-soft);">${s.repo}</td>
+      <td style="color:var(--ink-soft);">${s.repo.replace('#','/')}</td>
       <td><a href="${s.url}" target="_blank" rel="noopener" style="color:var(--ink-faint);">${s.url.replace('https://','')} &rarr;</a></td>
     </tr>`).join('');
   el.innerHTML = `
@@ -713,12 +715,12 @@ function renderOverview(){
       &middot; <code>home/personal.html</code>'s hero name — letter-by-letter spans with NATO-phonetic tooltips per
       letter, purely decorative and never actually changes (it's a name); not worth the risk of a generic editor
       mangling it for close to zero upside.<br>
-      &middot; Adding/deleting/reordering entries, and photo uploads — this tool edits existing text fields only. Wander's own <a href="https://wander.varunagarwal.com/log/" target="_blank" rel="noopener">log/</a> tool still handles new photos.
+      &middot; Adding/deleting/reordering entries, and photo uploads — this tool edits existing text fields only. Wander's own <a href="https://blog.varunagarwal.com/wander/log/" target="_blank" rel="noopener">log/</a> tool still handles new photos.
     </div>
     <div class="card">
       <h2>Other tools still in place</h2>
       <div class="links">
-        <a href="https://wander.varunagarwal.com/log/" target="_blank" rel="noopener">Wander — add a story &rarr;</a>
+        <a href="https://blog.varunagarwal.com/wander/log/" target="_blank" rel="noopener">Wander — add a story &rarr;</a>
         <a href="../../editor/draft-desk.html" target="_blank" rel="noopener">editor/draft-desk.html (local drafts, unpublished) &rarr;</a>
       </div>
     </div>
@@ -1113,24 +1115,24 @@ function renderWanderPanel(){
     <div class="notice info">
       This status section is a hand-updated snapshot carried over from the old
       <code>wander.varunagarwal.com/dashboard</code> (moved here 2026-09-20) — not live data.
-      Check <code>PLACES</code> in <a href="https://wander.varunagarwal.com/" target="_blank" rel="noopener">wander's own index.html</a> if it's been a while.
+      Check <code>PLACES</code> in <a href="https://blog.varunagarwal.com/wander/" target="_blank" rel="noopener">wander's own index.html</a> if it's been a while.
     </div>
 
     <div class="card">
       <h2>Needs attention</h2>
-      <a class="entry-row" style="cursor:pointer;" href="https://wander.varunagarwal.com/urotrip2026/berlin/" target="_blank" rel="noopener">
+      <a class="entry-row" style="cursor:pointer;" href="https://blog.varunagarwal.com/wander/urotrip2026/berlin/" target="_blank" rel="noopener">
         <div class="entry-row-text"><strong>Contact Sheet — Berlin</strong> <span class="badge draft">Draft</span><br>
         <span style="color:var(--ink-soft);font-size:12px;">kind:'contactsheet' format. 34 real Sept 1 photos now, all full colour and clickable; Sept 2's East Side Gallery shoot got its own page instead (The Wall, live).</span></div>
       </a>
-      <a class="entry-row" style="cursor:pointer;" href="https://wander.varunagarwal.com/urotrip2026/amsterdam-film/" target="_blank" rel="noopener">
+      <a class="entry-row" style="cursor:pointer;" href="https://blog.varunagarwal.com/wander/urotrip2026/amsterdam-film/" target="_blank" rel="noopener">
         <div class="entry-row-text"><strong>On Film</strong> <span class="badge draft">Draft</span><br>
         <span style="color:var(--ink-soft);font-size:12px;">Negative/positive film-strip treatment. Roll 1 (Amsterdam street shots) is real; Berlin isn't going here.</span></div>
       </a>
-      <a class="entry-row" style="cursor:pointer;" href="https://wander.varunagarwal.com/urotrip2026/berlin-deal/" target="_blank" rel="noopener">
+      <a class="entry-row" style="cursor:pointer;" href="https://blog.varunagarwal.com/wander/urotrip2026/berlin-deal/" target="_blank" rel="noopener">
         <div class="entry-row-text"><strong>The Deal — Berlin spread</strong> <span class="badge draft">Draft</span><br>
         <span style="color:var(--ink-soft);font-size:12px;">kind:'deal' format (flip cards). 21 real Sept 1 photos. Dashboard-only until the format itself is chosen — new formats stay dashboard-only until then.</span></div>
       </a>
-      <a class="entry-row" style="cursor:pointer;" href="https://wander.varunagarwal.com/urotrip2026/amsterdam-to-prague/" target="_blank" rel="noopener">
+      <a class="entry-row" style="cursor:pointer;" href="https://blog.varunagarwal.com/wander/urotrip2026/amsterdam-to-prague/" target="_blank" rel="noopener">
         <div class="entry-row-text"><strong>Amsterdam to Prague — the whole-trip walk</strong> <span class="badge draft">Draft</span><br>
         <span style="color:var(--ink-soft);font-size:12px;">kind:'walk'. 10 days, route map, 7 ticket slots (5 known from photos, 2 "if kept"), 32 placeholder photos reused from other eUrope pages. Waiting on: ticket scans (→ tickets/, set <code>scan</code>) and Varun's own words (<code>words</code> per day + intro/coda).</span></div>
       </a>
@@ -1138,15 +1140,15 @@ function renderWanderPanel(){
 
     <div class="card">
       <h2>Live, still evolving</h2>
-      <a class="entry-row" style="cursor:pointer;" href="https://wander.varunagarwal.com/urotrip2026/" target="_blank" rel="noopener">
+      <a class="entry-row" style="cursor:pointer;" href="https://blog.varunagarwal.com/wander/urotrip2026/" target="_blank" rel="noopener">
         <div class="entry-row-text"><strong>eUrope</strong> <span class="badge live">Live</span><br>
         <span style="color:var(--ink-soft);font-size:12px;">6 cards — Postcards, On Film, Contact Sheet (Berlin), The Wall, The Clock (Prague), STRAAT.</span></div>
       </a>
-      <a class="entry-row" style="cursor:pointer;" href="https://wander.varunagarwal.com/urotrip2026/prague/" target="_blank" rel="noopener">
+      <a class="entry-row" style="cursor:pointer;" href="https://blog.varunagarwal.com/wander/urotrip2026/prague/" target="_blank" rel="noopener">
         <div class="entry-row-text"><strong>The Clock — Prague</strong> <span class="badge live">Live</span><br>
         <span style="color:var(--ink-soft);font-size:12px;">kind:'clock' (Orloj-style dial, one dot per photo at its true minute). 48 photos, Sept 3/5/6. Linked on eUrope 2026-09-24 to try it out — may still be swapped for another format.</span></div>
       </a>
-      <a class="entry-row" style="cursor:pointer;" href="https://wander.varunagarwal.com/urotrip2026/east-side-gallery/" target="_blank" rel="noopener">
+      <a class="entry-row" style="cursor:pointer;" href="https://blog.varunagarwal.com/wander/urotrip2026/east-side-gallery/" target="_blank" rel="noopener">
         <div class="entry-row-text"><strong>The Wall — East Side Gallery</strong> <span class="badge live">Live</span><br>
         <span style="color:var(--ink-soft);font-size:12px;">kind:'wall' format, promoted to the eUrope landing page. 48 of 78 distinct Sept 2 frames curated.</span></div>
       </a>
@@ -1161,23 +1163,23 @@ function renderWanderPanel(){
       <h2>All live places</h2>
       <table class="sites">
         <tr><th>Name</th><th>Kind</th><th>Count</th></tr>
-        <tr><td><a href="https://wander.varunagarwal.com/london/" target="_blank" rel="noopener">Shoreditch</a></td><td>album</td><td>75 pieces</td></tr>
-        <tr><td><a href="https://wander.varunagarwal.com/camden/" target="_blank" rel="noopener">Camden</a></td><td>album</td><td>11 pieces</td></tr>
-        <tr><td><a href="https://wander.varunagarwal.com/khajuraho/" target="_blank" rel="noopener">Khajuraho</a></td><td>album</td><td>26 pieces</td></tr>
-        <tr><td><a href="https://wander.varunagarwal.com/concerts/" target="_blank" rel="noopener">Concerts</a></td><td>album</td><td>16 shows</td></tr>
-        <tr><td><a href="https://wander.varunagarwal.com/udupi/" target="_blank" rel="noopener">Udupi</a></td><td>album</td><td>15 pieces</td></tr>
-        <tr><td><a href="https://wander.varunagarwal.com/glasgow/" target="_blank" rel="noopener">Glasgow</a></td><td>album</td><td>27 pieces</td></tr>
-        <tr><td><a href="https://wander.varunagarwal.com/manchester/" target="_blank" rel="noopener">Manchester</a></td><td>album</td><td>29 pieces</td></tr>
-        <tr><td><a href="https://wander.varunagarwal.com/kanatal/" target="_blank" rel="noopener">Kanatal</a></td><td>album</td><td>19 pieces</td></tr>
-        <tr><td><a href="https://wander.varunagarwal.com/skye/" target="_blank" rel="noopener">Isle of Skye</a></td><td>walk</td><td>4d &middot; 42 photos</td></tr>
-        <tr><td><a href="https://wander.varunagarwal.com/glasgow-edinburgh/" target="_blank" rel="noopener">Glasgow &amp; Edinburgh</a></td><td>walk</td><td>2d &middot; 12 photos</td></tr>
-        <tr><td><a href="https://wander.varunagarwal.com/urotrip2026/" target="_blank" rel="noopener">eUrope</a></td><td>multi-format</td><td>5 sections</td></tr>
+        <tr><td><a href="https://blog.varunagarwal.com/wander/london/" target="_blank" rel="noopener">Shoreditch</a></td><td>album</td><td>75 pieces</td></tr>
+        <tr><td><a href="https://blog.varunagarwal.com/wander/camden/" target="_blank" rel="noopener">Camden</a></td><td>album</td><td>11 pieces</td></tr>
+        <tr><td><a href="https://blog.varunagarwal.com/wander/khajuraho/" target="_blank" rel="noopener">Khajuraho</a></td><td>album</td><td>26 pieces</td></tr>
+        <tr><td><a href="https://blog.varunagarwal.com/wander/concerts/" target="_blank" rel="noopener">Concerts</a></td><td>album</td><td>16 shows</td></tr>
+        <tr><td><a href="https://blog.varunagarwal.com/wander/udupi/" target="_blank" rel="noopener">Udupi</a></td><td>album</td><td>15 pieces</td></tr>
+        <tr><td><a href="https://blog.varunagarwal.com/wander/glasgow/" target="_blank" rel="noopener">Glasgow</a></td><td>album</td><td>27 pieces</td></tr>
+        <tr><td><a href="https://blog.varunagarwal.com/wander/manchester/" target="_blank" rel="noopener">Manchester</a></td><td>album</td><td>29 pieces</td></tr>
+        <tr><td><a href="https://blog.varunagarwal.com/wander/kanatal/" target="_blank" rel="noopener">Kanatal</a></td><td>album</td><td>19 pieces</td></tr>
+        <tr><td><a href="https://blog.varunagarwal.com/wander/skye/" target="_blank" rel="noopener">Isle of Skye</a></td><td>walk</td><td>4d &middot; 42 photos</td></tr>
+        <tr><td><a href="https://blog.varunagarwal.com/wander/glasgow-edinburgh/" target="_blank" rel="noopener">Glasgow &amp; Edinburgh</a></td><td>walk</td><td>2d &middot; 12 photos</td></tr>
+        <tr><td><a href="https://blog.varunagarwal.com/wander/urotrip2026/" target="_blank" rel="noopener">eUrope</a></td><td>multi-format</td><td>5 sections</td></tr>
       </table>
     </div>
 
     <div class="card">
       <h2>Caption &amp; tag editor</h2>
-      <p class="hint" style="margin-top:0;">Same mechanism as this dashboard's other collections, pointed at field-notes' per-place pages — the same tool that used to live only at wander's own <code>/edit/</code>.</p>
+      <p class="hint" style="margin-top:0;">Same mechanism as this dashboard's other collections, pointed at wander's per-place pages — the same tool that used to live only at wander's own <code>/edit/</code>.</p>
       <label for="wander-page-select">Which page?</label>
       <select id="wander-page-select" onchange="onWanderPageChange()"><option value="">Loading pages…</option></select>
       <div id="wander-browse" style="display:none;">
@@ -1260,7 +1262,7 @@ function renderWanderEntryList(){
   document.getElementById('wander-count').textContent = `${filtered.length} of ${wanderEntryList.length} shown`;
   document.getElementById('wander-entry-list').innerHTML = filtered.map(e => `
     <div class="entry-row" onclick="openWanderEntry('${e.id}')">
-      <img class="entry-thumb" src="https://wander.varunagarwal.com/${wanderPageSlug}/${e.img}" alt="" loading="lazy">
+      <img class="entry-thumb" src="https://blog.varunagarwal.com/wander/${wanderPageSlug}/${e.img}" alt="" loading="lazy">
       <div class="entry-row-text">#${escapeHtml(e.id)} <span class="entry-row-sub">${escapeHtml(e.preview)}</span></div>
     </div>`).join('');
 }
